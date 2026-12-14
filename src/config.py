@@ -11,7 +11,13 @@ INDEX_FILE = INDEX_DIR / 'faiss.index'
 METADATA_FILE = INDEX_DIR / 'metadata.json'
 EMBEDDING_MODEL = os.getenv('EMBEDDING_MODEL', 'sentence-transformers/all-MiniLM-L6-v2')
 RERANK_MODEL = os.getenv('RERANK_MODEL', 'cross-encoder/ms-marco-MiniLM-L-6-v2')
-GEMINI_MODEL = os.getenv('GEMINI_MODEL', 'gemini-3.6-flash')
+GEMINI_MODEL = os.getenv('GEMINI_MODEL', 'gemini-4-hydrogen')
+# Tried in order when the main model is busy (503) or out of quota (429). Gemini models
+# get overloaded at peak times; falling back keeps answers coming instead of dropping
+# straight to the offline extract. Comma-separated; set it empty to disable.
+GEMINI_FALLBACK_MODELS = [m.strip() for m in os.getenv(
+    'GEMINI_FALLBACK_MODELS', 'gemini-3.8-flash,gemini-3.6-flash').split(',') if m.strip()]
+GEMINI_MODELS = list(dict.fromkeys([GEMINI_MODEL, *GEMINI_FALLBACK_MODELS]))
 GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '')
 TOP_K = int(os.getenv('TOP_K', '5'))
 # How many chunks the vector search hands to the reranker. Wider than TOP_K so the

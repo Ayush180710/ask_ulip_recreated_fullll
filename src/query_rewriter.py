@@ -12,7 +12,7 @@ deterministic text rules so the demo and the evaluation still run offline.
 """
 import re
 
-from .config import GEMINI_MODEL
+from .config import GEMINI_MODELS
 
 # Words that carry no search meaning. Dropping them turns a chatty question into a
 # keyword query, which is the offline fallback for ``rewrite``.
@@ -53,24 +53,24 @@ def keywords(text):
 
 
 class QueryRewriter:
-    def __init__(self, client=None, model=GEMINI_MODEL):
+    def __init__(self, client=None, models=GEMINI_MODELS):
         # ``client`` is a google-genai Client, shared with the Generator so we only
         # create one. None means "offline mode": use the text rules below.
         self.client = client
-        self.model = model
+        self.models = models
 
     # ---- helpers -------------------------------------------------------------
     def _ask_llm(self, prompt):
         if not self.client:
             return None
-        try:
-            response = self.client.models.generate_content(model=self.model, contents=prompt)
-            # Keep only the first line, without surrounding quotes: models sometimes
-            # add an explanation after the query or wrap it in quotes.
-            lines = (response.text or '').strip().splitlines()
-            return lines[0].strip().strip('"\'').strip() or None if lines else None
-        except Exception:
-            return None   # any API problem: fall back to the offline rule
+        from .llm import generate_with_fallback   # local import avoids a cycle
+        text, _ = generate_with_fallback(self.client, prompt, self.models)
+        if not text:
+            return None   # every model failed: fall back to the offline rule
+        # Keep only the first line, without surrounding quotes: models sometimes
+        # add an explanation after the query or wrap it in quotes.
+        lines = text.strip().splitlines()
+        return lines[0].strip().strip('"\'').strip() or None if lines else None
 
     @staticmethod
     def _format_history(history):

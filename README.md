@@ -176,7 +176,9 @@ cp .env.example .env
 streamlit run app.py
 ```
 
-Add a Gemini key to `.env` for generated answers. Without a key the app still demonstrates
+Add a Gemini key to `.env` for generated answers. The app uses `GEMINI_MODEL`
+(default `gemini-4-hydrogen`) and, when that model is busy (503) or out of quota (429),
+tries `GEMINI_FALLBACK_MODELS` in order (default `gemini-3.8-flash,gemini-3.6-flash`). Without a key the app still demonstrates
 retrieval, re-ranking and source grounding using a local evidence extract.
 
 ## Rebuild the index
