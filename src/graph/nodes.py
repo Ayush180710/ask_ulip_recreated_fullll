@@ -56,15 +56,20 @@ def make_nodes(retriever, reranker, generator, rewriter,
     def contextualize(state):
         """Node: turn a follow-up into a standalone search query using memory."""
         query = rewriter.contextualize(state['question'], history_from_state(state))
-        return {'search_query': query, 'query_history': [query]}
+        return {'standalone_question': query, 'search_query': query, 'query_history': [query]}
 
     def retrieve(state):
         """Node: bi-encoder + FAISS. Cheap, wide net (recall)."""
         query = state.get('search_query') or state['question']
-        candidates = retriever.search(query, n_candidates)
+        candidates = [chunk_to_dict(c) for c in retriever.search(query, n_candidates)]
+        if state.get('rewrite_count', 0) > 0:
+            # On a retry, keep the earlier shortlist too. The pool only grows, so a
+            # rewrite can find new evidence but can never lose evidence we already had.
+            seen = {c['chunk']['chunk_id'] for c in candidates}
+            candidates += [c for c in state.get('candidates', []) if c['chunk']['chunk_id'] not in seen]
         return {
             'search_query': query,
-            'candidates': [chunk_to_dict(c) for c in candidates],
+            'candidates': candidates,
             # Remember the first query too, so the rewrite node can avoid repeating it.
             'query_history': state.get('query_history') or [query],
         }
@@ -72,7 +77,12 @@ def make_nodes(retriever, reranker, generator, rewriter,
     def rerank(state):
         """Node: cross-encoder rescoring of the shortlist. Expensive, precise."""
         candidates = [dict_to_chunk(c) for c in state.get('candidates', [])]
-        top = reranker.rerank(state['search_query'], candidates, state.get('top_k') or TOP_K)
+        # Score against what the user actually asked, NOT the rewritten search query.
+        # A rewrite is only a way to fetch different candidates; if the cross-encoder
+        # judged chunks against the rewrite, an off-topic question could be "rewritten"
+        # into something answerable and slip past the refusal gate.
+        question = state.get('standalone_question') or state['question']
+        top = reranker.rerank(question, candidates, state.get('top_k') or TOP_K)
         return {'documents': [chunk_to_dict(d) for d in top]}
 
     def grade(state):

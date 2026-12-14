@@ -52,7 +52,7 @@ class RAGPipeline:
             'top_k': top_k,
             # Reset the per-turn working values. Without this, the checkpointer would
             # hand the previous turn's rewrite_count etc. to this turn.
-            'search_query': '', 'query_history': [], 'rewrite_count': 0,
+            'standalone_question': '', 'search_query': '', 'query_history': [], 'rewrite_count': 0,
             'candidates': [], 'documents': [], 'best_score': None,
             'is_relevant': False, 'answer': '', 'refused': False,
         }

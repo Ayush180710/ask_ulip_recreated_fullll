@@ -35,7 +35,9 @@ class GraphState(TypedDict, total=False):
     top_k: int             # how many chunks to keep after reranking
 
     # --- Working values, overwritten by nodes as the turn progresses ----------
-    search_query: str      # the text actually sent to the retriever
+    standalone_question: str  # the question with follow-up references resolved;
+                              # the reranker and the gate judge relevance against this
+    search_query: str      # the text actually sent to the retriever (may be a rewrite)
     candidates: list[RetrievedDoc]   # wide FAISS shortlist (RERANK_CANDIDATES)
     documents: list[RetrievedDoc]    # reranked top_k chunks
     best_score: Optional[float]      # highest rerank score this attempt
