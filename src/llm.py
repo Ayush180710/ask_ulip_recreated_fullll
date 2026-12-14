@@ -17,7 +17,10 @@ class Generator:
                 self.client=None
                 self.fallback_reason='The Gemini client could not be initialized.'
 
-    def answer(self,question,results):
+    def answer(self,question,results,history=None):
+        # history: optional list of (role, text) tuples from earlier turns. It lets
+        # Gemini phrase a follow-up answer naturally; the facts still come only from
+        # the retrieved context.
         if not results:
             return 'I could not find relevant information in the indexed public ULIP corpus.'
         if self.client:
@@ -25,7 +28,10 @@ class Generator:
                 f'[SOURCE {i}]\nTitle: {r["chunk"].title}\nSource: {r["chunk"].source}\nURL: {r["chunk"].url}\nContent: {r["chunk"].text}'
                 for i,r in enumerate(results,1)
             )
-            prompt=f'{SYSTEM}\n\nQUESTION:\n{question}\n\nCONTEXT:\n{context}'
+            conversation=''
+            if history:
+                conversation='\n\nCONVERSATION SO FAR (for resolving references only, not a source of facts):\n'+'\n'.join(f'{role}: {text}' for role,text in history)
+            prompt=f'{SYSTEM}{conversation}\n\nQUESTION:\n{question}\n\nCONTEXT:\n{context}'
             try:
                 response=self.client.models.generate_content(model=GEMINI_MODEL,contents=prompt)
                 if response.text: return response.text

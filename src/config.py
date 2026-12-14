@@ -31,3 +31,10 @@ MIN_RERANK_SCORE = float(os.getenv('MIN_RERANK_SCORE', '2.0'))
 CHUNK_SIZE = int(os.getenv('CHUNK_SIZE', '500'))
 CHUNK_OVERLAP = int(os.getenv('CHUNK_OVERLAP', '80'))
 HASH_DIM = int(os.getenv('HASH_DIM', '4096'))
+# --- LangGraph pipeline -------------------------------------------------------
+# How many times the graph may rewrite the search query and retry after the grade
+# node finds the evidence too weak. 0 turns the retry loop off.
+MAX_REWRITES = int(os.getenv('MAX_REWRITES', '1'))
+# How many earlier messages (user + assistant) the graph reads back from memory when
+# resolving follow-up questions and prompting Gemini.
+MEMORY_MESSAGES = int(os.getenv('MEMORY_MESSAGES', '6'))
