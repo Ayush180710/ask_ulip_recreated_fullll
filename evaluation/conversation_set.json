@@ -1,0 +1,12 @@
+[
+  {"id": "c1", "turns": ["What did the HPCL agreement involve?", "What information does its API provide?"], "expected_titles": ["HPCL Integration with ULIP"]},
+  {"id": "c2", "turns": ["What is Logistics Data Bank 2.0?", "How can users track shipments with it?"], "expected_titles": ["ULIP and Logistics Data Bank 2.0"]},
+  {"id": "c3", "turns": ["What is the National Logistics Policy?", "When was it launched?"], "expected_titles": ["National Logistics Policy — DPIIT Overview", "ULIP and National Logistics Policy Relationship", "National Logistics Policy 2022 — Summary"]},
+  {"id": "c4", "turns": ["What is Sagar Setu?", "Which rail system are its messages integrated with?"], "expected_titles": ["Sagar Setu, FOIS and ULIP Integration"]},
+  {"id": "c5", "turns": ["What are Vahan and Sarathi?", "What services does the latter cover?"], "expected_titles": ["Vahan, Sarathi and FASTag Services"]},
+  {"id": "c6", "turns": ["What did the 2023 DPIIT year-end review say about ULIP?", "How many applications were live according to it?"], "expected_titles": ["ULIP 2023 Progress"]},
+  {"id": "c7", "turns": ["What is the Freight Greenhouse Gas Calculator?", "What does it compare?"], "expected_titles": ["ULIP and Green Logistics", "ULIP API Access and Logistics Digitization"]},
+  {"id": "c8", "turns": ["Which organisation designed ULIP?", "Under whose guidance was that done?"], "expected_titles": ["ULIP Historical Context"]},
+  {"id": "c9", "turns": ["What is FASTag?", "How can it help with gate automation?"], "expected_titles": ["Vahan, Sarathi and FASTag Services", "ULIP Use Cases and Integrated Systems"]},
+  {"id": "c10", "turns": ["What is ULIP?", "How many APIs does it have?"], "expected_titles": ["ULIP Overview and Government Systems"]}
+]
