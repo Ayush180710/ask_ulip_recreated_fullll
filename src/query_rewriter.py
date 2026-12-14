@@ -65,8 +65,10 @@ class QueryRewriter:
             return None
         try:
             response = self.client.models.generate_content(model=self.model, contents=prompt)
-            text = (response.text or '').strip().strip('"').splitlines()
-            return text[0].strip() if text else None
+            # Keep only the first line, without surrounding quotes: models sometimes
+            # add an explanation after the query or wrap it in quotes.
+            lines = (response.text or '').strip().splitlines()
+            return lines[0].strip().strip('"\'').strip() or None if lines else None
         except Exception:
             return None   # any API problem: fall back to the offline rule
 
