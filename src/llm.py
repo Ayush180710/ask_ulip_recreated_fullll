@@ -1,5 +1,5 @@
 import os
-from .config import GEMINI_API_KEY, GEMINI_MODELS
+from .config import GEMINI_API_KEY, GEMINI_MODELS, GEMINI_TIMEOUT_SECONDS
 
 SYSTEM = '''You are Ask ULIP, a grounded logistics knowledge assistant.
 Use only the supplied retrieved context. If the context is insufficient, say that the answer is not available in the indexed public corpus.
@@ -29,7 +29,13 @@ class Generator:
         if GEMINI_API_KEY:
             try:
                 from google import genai
-                self.client=genai.Client(api_key=GEMINI_API_KEY)
+                from google.genai import types
+                # timeout is in milliseconds. attempts=1 turns off the SDK's own retries
+                # (which back off for a long time on a busy model); we retry by moving
+                # to the next model in GEMINI_MODELS instead.
+                self.client=genai.Client(api_key=GEMINI_API_KEY,http_options=types.HttpOptions(
+                    timeout=int(GEMINI_TIMEOUT_SECONDS*1000),
+                    retry_options=types.HttpRetryOptions(attempts=1)))
             except Exception:
                 self.client=None
                 self.fallback_reason='The Gemini client could not be initialized.'

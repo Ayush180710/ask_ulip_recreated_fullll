@@ -19,6 +19,9 @@ GEMINI_FALLBACK_MODELS = [m.strip() for m in os.getenv(
     'GEMINI_FALLBACK_MODELS', 'gemini-3.8-flash,gemini-3.6-flash').split(',') if m.strip()]
 GEMINI_MODELS = list(dict.fromkeys([GEMINI_MODEL, *GEMINI_FALLBACK_MODELS]))
 GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '')
+# Give up on a Gemini call after this many seconds and move to the next fallback model.
+# Without a limit, a call to an overloaded model can hang for minutes and freeze the app.
+GEMINI_TIMEOUT_SECONDS = float(os.getenv('GEMINI_TIMEOUT_SECONDS', '15'))
 TOP_K = int(os.getenv('TOP_K', '5'))
 # How many chunks the vector search hands to the reranker. Wider than TOP_K so the
 # reranker can promote a chunk the bi-encoder ranked low.
