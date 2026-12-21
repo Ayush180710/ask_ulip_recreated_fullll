@@ -156,11 +156,25 @@ def render_trace(state):
             st.caption(f'Passage {i}: similarity {d["score"]:.3f}, rerank score {d["rerank_score"]:.3f}')
 
 
+def plain(text):
+    """Text shown exactly as typed: every markdown sign is escaped."""
+    return re.sub(r'([\\`*_{}\[\]()<>#+\-.!|$~:])', r'\\\1', text)
+
+
+def without_links(text):
+    """Model text that keeps bold and lists, but cannot load an image or hide a link's address.
+
+    An image in an answer would call another website from the visitor's browser. The backslash
+    is escaped as well, because it could undo the escape in front of a bracket.
+    """
+    return re.sub(r'([$\[\]\\])', r'\\\1', text)
+
+
 def render_turn(turn, number):
     with st.container(key=f'question_{number}'):
-        st.markdown(turn['question'])
+        st.markdown(plain(turn['question']))
     with st.container(key=f'answer_{number}'):
-        st.markdown(turn['state']['answer'])
+        st.markdown(without_links(turn['state']['answer']))
         if not turn['state']['refused']:
             render_sources(turn['state'], number)
         if show_trace:

@@ -304,3 +304,22 @@ def test_the_masthead_shrinks_after_the_first_answer_and_is_never_doubled():
         assert len(plates) == 1 and ('ulip-small' in plates[0]) == expect_small
         at = ask(at, 'What is ULIP?')
         assert not at.exception
+
+
+def active_links(text):
+    """Brackets that markdown would still treat as part of a link or an image."""
+    found = 0
+    for index, char in enumerate(text):
+        before = text[:index]
+        if char in '[]' and (len(before) - len(before.rstrip('\\'))) % 2 == 0:
+            found += 1
+    return found
+
+
+@pytest.mark.parametrize('text', ['![x](https://evil.example/p.png)', '[here](https://evil.example)',
+                                  r'!\[x\](https://evil.example)', '[SOURCE 1] costs $5 and $9'])
+def test_questions_and_answers_cannot_load_images_or_hide_links(text):
+    at = ask(start(), text)  # the fake answer repeats the question
+    assert not at.exception
+    shown = [m.value for m in at.markdown if 'evil' in m.value or 'SOURCE' in m.value]
+    assert len(shown) == 2 and all(active_links(value) == 0 for value in shown)
