@@ -1,7 +1,7 @@
 # Look of the app. The fonts are in static/fonts (SIL Open Font License, see the licence
 # files there) and are served by the app itself, so no visitor ever contacts Google Fonts.
-# Colours: signal yellow with black text, black, white and grey, like a number plate.
-# Every text and background pair below has a contrast of at least 4.5 to 1.
+# One look for everyone: the light and dark themes hold the same colours, so a visitor whose
+# computer is in dark mode sees the same harbour. The rest of the look is in static/style.css.
 
 [server]
 enableStaticServing = true
@@ -14,7 +14,6 @@ baseRadius = "4px"
 buttonRadius = "4px"
 headingFontWeights = [700, 700, 600, 600, 600, 600]
 showWidgetBorder = true
-paddingTop = "2.5rem"
 
 [[theme.fontFaces]]
 family = "Barlow"
@@ -47,17 +46,17 @@ weight = "700"
 style = "normal"
 
 [theme.light]
-primaryColor = "#111111"
+primaryColor = "#1F55B5"
 backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F1F1EE"
-textColor = "#1B1B1B"
-linkColor = "#111111"
-borderColor = "#111111"
+secondaryBackgroundColor = "#E9F3F7"
+textColor = "#0C2340"
+linkColor = "#1F55B5"
+borderColor = "#0C2340"
 
 [theme.dark]
-primaryColor = "#F7C600"
-backgroundColor = "#141414"
-secondaryBackgroundColor = "#1F1F1D"
-textColor = "#F2F2EE"
-linkColor = "#F7C600"
-borderColor = "#F2F2EE"
+primaryColor = "#1F55B5"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#E9F3F7"
+textColor = "#0C2340"
+linkColor = "#1F55B5"
+borderColor = "#0C2340"

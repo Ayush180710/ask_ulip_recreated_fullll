@@ -183,7 +183,7 @@ retrieval, re-ranking and source grounding using a local evidence extract.
 
 ## Live demo
 
-The link will be added here once the demo is online.
+**[ayush-ask-ulip.streamlit.app](https://ayush-ask-ulip.streamlit.app)**
 
 The demo is limited so the free Gemini quota lasts: 10 questions per visitor, 60 per day
 and 5 per minute for everyone. Please do not type personal information, because

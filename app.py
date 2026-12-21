@@ -1,4 +1,6 @@
+import base64
 import logging
+import re
 import uuid
 from pathlib import Path
 
@@ -11,25 +13,35 @@ from src.rag import RAGPipeline
 
 log = logging.getLogger(__name__)
 
-st.set_page_config(page_title='Ask ULIP', layout='centered', initial_sidebar_state='collapsed')
+st.set_page_config(page_title='Ask ULIP', layout='wide', initial_sidebar_state='collapsed')
 
-# The look lives in static/style.css. It only uses our own class names and the
-# st-key-... names Streamlit gives to containers that have a key, so a Streamlit update
-# does not break it. The text in this HTML is fixed: nothing a visitor types goes into it.
-st.markdown(f'<style>{(Path(__file__).parent / "static" / "style.css").read_text()}</style>',
-            unsafe_allow_html=True)
+STATIC = Path(__file__).parent / 'static'
+
+
+def page_style():
+    """static/style.css with each url(art:NAME) replaced by the drawing itself.
+
+    The drawings travel inside the CSS because Streamlit does not serve .svg files as images.
+    """
+    def drawing(match):
+        data = base64.b64encode((STATIC / match.group(1)).read_bytes()).decode()
+        return f'url("data:image/svg+xml;base64,{data}")'
+    return re.sub(r'url\(art:([a-z]+\.svg)\)', drawing, (STATIC / 'style.css').read_text())
+
+
+# The text in this HTML is fixed: nothing a visitor types goes into it.
+st.markdown(f'<style>{page_style()}</style>', unsafe_allow_html=True)
 
 
 def show_masthead(compact):
-    """The big plate and intro at first. Once a chat has started, a smaller plate and one line."""
+    """The big title and intro at first. Once a chat has started, a smaller title and one line."""
     if compact:
         html = ('<h1 class="ulip-plate ulip-small">ASK ULIP</h1>'
                 '<p class="ulip-note">An independent student project. Not an official government service.</p>')
     else:
         html = ('<h1 class="ulip-plate">ASK ULIP</h1>'
                 '<p class="ulip-lead">Ask about India\'s Unified Logistics Interface Platform (ULIP) and '
-                'logistics policy. Answers come from 16 public documents, and the sources are shown.</p>'
-                '<p class="ulip-note">An independent student project. Not an official government service.</p>')
+                'logistics policy. Answers come from 16 public documents, and the sources are shown.</p>')
     with st.container(key='masthead'):
         st.markdown(html, unsafe_allow_html=True)
 
@@ -39,6 +51,16 @@ def load():
     # One pipeline (and one in-memory checkpointer) shared by every browser session.
     # Each session keeps its own conversation through its own thread_id.
     return RAGPipeline()
+
+
+def show_quay():
+    """The road with the truck and the strip below it, at the end of the first screen."""
+    with st.container(key='quay'):
+        st.markdown('<div class="ulip-road"><div class="ulip-truck"></div></div>'
+                    '<div class="ulip-shore"><p>Follow-up questions work too. For example, ask '
+                    '"How many APIs does it have?" after "What is ULIP?"</p>'
+                    '<p>An independent student project. Not an official government service.</p></div>',
+                    unsafe_allow_html=True)
 
 
 def notice(kind, text):
@@ -88,6 +110,14 @@ def ask_example(question):
     # Button callback: ask this example on the next run, as if it was typed.
     st.session_state.to_ask = question
 
+
+def new_chat():
+    # Button callback: runs before the page is drawn again, so the page starts out empty.
+    rag.forget(st.session_state.thread_id)  # free the old chat's memory
+    st.session_state.thread_id = str(uuid.uuid4())
+    st.session_state.chat = []
+
+
 # Streamlit reruns this whole script on every interaction. st.session_state survives
 # those reruns, so it holds this browser tab's thread_id and the chat shown on screen.
 # The *graph's* memory lives in the checkpointer, keyed by the same thread_id.
@@ -99,11 +129,7 @@ with st.sidebar:
     st.header('Settings')
     k = st.slider('Number of passages to read', 2, 8, TOP_K)
     show_trace = st.toggle('Show how answers were found', value=False)
-    if st.button('New chat'):
-        rag.forget(st.session_state.thread_id)  # free the old chat's memory
-        st.session_state.thread_id = str(uuid.uuid4())
-        st.session_state.chat = []
-        st.rerun()
+    st.button('New chat', on_click=new_chat)
     if show_trace:
         st.caption(f'Conversation id: `{st.session_state.thread_id[:8]}`')
 
@@ -157,7 +183,7 @@ else:
     # Streamlit pins it to the bottom and scrolls down to it, which would hide the masthead.
     with st.container(key='first_box'):
         q = st.chat_input('Ask about ULIP or logistics policy', max_chars=MAX_QUESTION_CHARS, key='first_question')
-    notes = st.empty()  # the demo notes go here, filled in after the question is handled
+        notes = st.empty()  # the demo notes go here, filled in after the question is handled
 q = (q or st.session_state.pop('to_ask', None) or '').strip()  # spaces alone are not a question
 if q:
     refusal = ''
@@ -186,12 +212,15 @@ if q:
                 render_turn(turn, len(st.session_state.chat) - 1)
 
 if not chat_started:
-    st.subheader('Try a question')
     with st.container(key='starters'):
         for i, e in enumerate(examples):
             st.button(e, key=f'starter_{i}', on_click=ask_example, args=(e,), type='tertiary', width='stretch')
-    st.caption('Follow-up questions work too. For example, ask "How many APIs does it have?" after "What is ULIP?"')
+    show_quay()
 
+if chat_started:
+    below = st.container(key='chat_notes')
+    below.button('Start a new chat', key='new_chat_below', on_click=new_chat)
+    notes = below.empty()
 if config.DEMO_MODE:
     left = max(0, config.DEMO_SESSION_LIMIT - st.session_state.get('questions_used', 0))
-    (st if chat_started else notes).caption(f'Questions left for you: {left}. {PRIVACY_NOTE}')
+    notes.caption(f'Questions left for you: {left}. {PRIVACY_NOTE}')
