@@ -1,0 +1,27 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+# The tests need no secrets, so the job gets read-only access to the code and nothing else.
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest
+      # The tests use fakes. This starts the real app once, with the real models and index
+      # but no Gemini key, and asks the starter questions, as on a freshly started host.
+      - name: Start the real app
+        env:
+          DEMO_MODE: "true"
+          DEMO_MINUTE_LIMIT: "20"
+        run: python scripts/check_app_starts.py

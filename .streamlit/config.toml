@@ -1,0 +1,63 @@
+# Look of the app. The fonts are in static/fonts (SIL Open Font License, see the licence
+# files there) and are served by the app itself, so no visitor ever contacts Google Fonts.
+# Colours: signal yellow with black text, black, white and grey, like a number plate.
+# Every text and background pair below has a contrast of at least 4.5 to 1.
+
+[server]
+enableStaticServing = true
+
+[theme]
+font = "Barlow, sans-serif"
+headingFont = "Barlow Condensed, sans-serif"
+baseFontSize = 17
+baseRadius = "4px"
+buttonRadius = "4px"
+headingFontWeights = [700, 700, 600, 600, 600, 600]
+showWidgetBorder = true
+paddingTop = "2.5rem"
+
+[[theme.fontFaces]]
+family = "Barlow"
+url = "app/static/fonts/Barlow-Regular.ttf"
+weight = "400"
+style = "normal"
+
+[[theme.fontFaces]]
+family = "Barlow"
+url = "app/static/fonts/Barlow-Medium.ttf"
+weight = "500"
+style = "normal"
+
+[[theme.fontFaces]]
+family = "Barlow"
+url = "app/static/fonts/Barlow-SemiBold.ttf"
+weight = "600"
+style = "normal"
+
+[[theme.fontFaces]]
+family = "Barlow Condensed"
+url = "app/static/fonts/BarlowCondensed-SemiBold.ttf"
+weight = "600"
+style = "normal"
+
+[[theme.fontFaces]]
+family = "Barlow Condensed"
+url = "app/static/fonts/BarlowCondensed-Bold.ttf"
+weight = "700"
+style = "normal"
+
+[theme.light]
+primaryColor = "#111111"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F1F1EE"
+textColor = "#1B1B1B"
+linkColor = "#111111"
+borderColor = "#111111"
+
+[theme.dark]
+primaryColor = "#F7C600"
+backgroundColor = "#141414"
+secondaryBackgroundColor = "#1F1F1D"
+textColor = "#F2F2EE"
+linkColor = "#F7C600"
+borderColor = "#F2F2EE"

@@ -4,3 +4,4 @@ __pycache__/
 .venv/
 .DS_Store
 evaluation/retrieval_results.csv
+.streamlit/secrets.toml

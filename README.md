@@ -171,7 +171,7 @@ confidential ULIP or company data, and no live ULIP API access.
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 cp .env.example .env
 streamlit run app.py
 ```
@@ -180,6 +180,38 @@ Add a Gemini key to `.env` for generated answers. The app uses `GEMINI_MODEL`
 (default `gemini-4-hydrogen`) and, when that model is busy (503) or out of quota (429),
 tries `GEMINI_FALLBACK_MODELS` in order (default `gemini-3.8-flash,gemini-3.6-flash`). Without a key the app still demonstrates
 retrieval, re-ranking and source grounding using a local evidence extract.
+
+## Live demo
+
+The link will be added here once the demo is online.
+
+The demo is limited so the free Gemini quota lasts: 10 questions per visitor, 60 per day
+and 5 per minute for everyone. Please do not type personal information, because
+questions go to Google's Gemini API. These limits only apply when `DEMO_MODE` is on.
+
+## Deploy your own
+
+This runs for free on [Streamlit Community Cloud](https://streamlit.io/cloud).
+
+1. Fork this repository, then create a new app from it with `app.py` as the main file
+   and Python 3.12.
+2. In the app's Advanced settings, paste these secrets:
+
+```toml
+GEMINI_API_KEY = "your key here"
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+GEMINI_FALLBACK_MODELS = "gemini-3.1-flash-lite"
+GEMINI_TIMEOUT_SECONDS = "15"
+DEMO_MODE = "true"
+```
+
+Use a Gemini key from a Google Cloud project **without billing**. When the free quota
+runs out, Gemini then refuses further calls and nothing can be charged. The limits above
+slow overuse down but are not a security wall.
+
+`requirements.txt` installs the small CPU-only build of torch on Linux, so the app fits
+in the free host's memory. If you keep a local copy of the secrets, put it in
+`.streamlit/secrets.toml`, which is in `.gitignore`.
 
 ## Rebuild the index
 
@@ -193,8 +225,9 @@ python scripts/build_index.py
 python scripts/evaluate_retrieval.py                    # 42 single questions through the graph
 python scripts/evaluate_retrieval.py --max-rewrites 0   # same, retry loop off
 python scripts/evaluate_conversation.py                 # follow-ups, with vs without memory
-pytest                                                  # graph logic tests use fakes, no models
+pytest                                                  # tests use fakes, no models or network
 python scripts/show_graph.py                            # print the graph as Mermaid
+python scripts/check_app_starts.py                      # start the real app, ask every starter question
 ```
 
 `evaluate_retrieval.py` writes `evaluation/retrieval_results.csv` with per-question

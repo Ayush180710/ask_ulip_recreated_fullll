@@ -1,0 +1,88 @@
+/* Look of Ask ULIP: a yellow plate-style masthead and signboard rows.
+   Colours of text, background and buttons come from .streamlit/config.toml.
+   Only our own classes and Streamlit container keys (st-key-...) are used here. */
+
+/* The masthead stays yellow with black text in light and dark mode. */
+.st-key-masthead {
+  background: #F7C600;
+  color: #111111;
+  border-radius: 4px;
+  padding: 1.25rem 1.25rem 1.6rem;
+}
+.st-key-masthead p { color: #111111; margin: 0.75rem 0 0 !important; max-width: 36rem; }
+.st-key-masthead .ulip-note { font-weight: 500; font-size: 0.9rem; }
+.st-key-masthead h1.ulip-plate {
+  display: block;
+  box-sizing: border-box;
+  max-width: 100%;
+  margin: 0;
+  padding: 0.12em 0.2em 0.08em;
+  border: 3px solid #111111;
+  border-radius: 12px;
+  color: #111111;
+  font-family: "Barlow Condensed", sans-serif;
+  font-weight: 700;
+  font-size: clamp(2.6rem, 13vw, 5.5rem);
+  letter-spacing: 0.04em;
+  text-indent: 0.04em; /* the spacing after the last letter would push the text off centre */
+  line-height: 1.05;
+  text-align: center;
+}
+
+/* After the first question the plate shrinks so the chat gets the room. */
+.st-key-masthead h1.ulip-small { font-size: clamp(1.6rem, 7vw, 2.4rem); }
+
+/* Streamlit adds a link icon to headings; on the plate it would push the text off centre. */
+.ulip-plate [data-testid="stHeaderActionElements"] { display: none; }
+
+/* Starter questions: full-width rows with thin rules, large condensed text. */
+.st-key-starters button {
+  justify-content: flex-start;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  border-radius: 0;
+  padding: 0.55rem 0;
+  min-height: 0;
+  text-align: left;
+}
+.st-key-starters button > div,
+.st-key-starters button [data-testid="stMarkdownContainer"] {
+  width: 100%;
+  justify-content: flex-start;
+}
+.st-key-starters button p {
+  font-family: "Barlow Condensed", sans-serif;
+  font-weight: 600;
+  font-size: 1.45rem;
+  line-height: 1.2;
+  text-align: left;
+}
+
+/* Chat: a readable line length, questions in condensed bold. */
+.st-key-chat, .st-key-chat_new { max-width: 36rem; }
+[class*="st-key-question_"] { margin-top: 1.25rem; }
+[class*="st-key-question_"] p {
+  font-family: "Barlow Condensed", sans-serif;
+  font-weight: 700;
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+[class*="st-key-answer_"] { max-width: 36rem; }
+[class*="st-key-source_"] { padding: 0.6rem 0; border-bottom: 1px solid currentColor; }
+
+/* Warnings and errors: flat and outlined, in the normal text colour. */
+[class*="st-key-notice_"] [data-testid="stAlert"] {
+  border: 2px solid currentColor;
+  border-radius: 4px;
+}
+[class*="st-key-notice_"] [data-testid="stAlertContainer"],
+[class*="st-key-notice_"] [data-testid="stAlertContainer"] * {
+  background: transparent;
+  color: inherit;
+}
+
+/* Streamlit draws captions at 60% strength, which is too faint on white. */
+[data-testid="stCaptionContainer"] { opacity: 0.78; }
+
+/* The starter rows sit close together, so more of them fit above the question box. */
+.st-key-starters { gap: 0.25rem; }

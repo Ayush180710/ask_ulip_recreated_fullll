@@ -1,27 +1,92 @@
+import logging
 import uuid
+from pathlib import Path
 
 import streamlit as st
 
+from src import config
 from src.config import MIN_RERANK_SCORE, TOP_K
+from src.limits import MAX_QUESTION_CHARS, PRIVACY_NOTE, UsageLimiter, limit_message
 from src.rag import RAGPipeline
 
-st.set_page_config(page_title='Ask ULIP', page_icon='🚚', layout='wide')
-st.title('🚚 Ask ULIP')
-st.caption('RAG assistant over a curated public ULIP / logistics-policy corpus, '
-           'running as a LangGraph graph with conversation memory')
+log = logging.getLogger(__name__)
+
+st.set_page_config(page_title='Ask ULIP', layout='centered', initial_sidebar_state='collapsed')
+
+# The look lives in static/style.css. It only uses our own class names and the
+# st-key-... names Streamlit gives to containers that have a key, so a Streamlit update
+# does not break it. The text in this HTML is fixed: nothing a visitor types goes into it.
+st.markdown(f'<style>{(Path(__file__).parent / "static" / "style.css").read_text()}</style>',
+            unsafe_allow_html=True)
 
 
-@st.cache_resource
+def show_masthead(compact):
+    """The big plate and intro at first. Once a chat has started, a smaller plate and one line."""
+    if compact:
+        html = ('<h1 class="ulip-plate ulip-small">ASK ULIP</h1>'
+                '<p class="ulip-note">An independent student project. Not an official government service.</p>')
+    else:
+        html = ('<h1 class="ulip-plate">ASK ULIP</h1>'
+                '<p class="ulip-lead">Ask about India\'s Unified Logistics Interface Platform (ULIP) and '
+                'logistics policy. Answers come from 16 public documents, and the sources are shown.</p>'
+                '<p class="ulip-note">An independent student project. Not an official government service.</p>')
+    with st.container(key='masthead'):
+        st.markdown(html, unsafe_allow_html=True)
+
+
+@st.cache_resource(show_spinner='Starting up. The first start can take a minute.')
 def load():
     # One pipeline (and one in-memory checkpointer) shared by every browser session.
     # Each session keeps its own conversation through its own thread_id.
     return RAGPipeline()
 
 
+def notice(kind, text):
+    """Show a warning or an error in a container our CSS can find."""
+    with st.container(key=f'notice_{kind}'):
+        (st.warning if kind == 'warning' else st.error)(text)
+
+
+chat_started = bool(st.session_state.get('chat'))
+show_masthead(chat_started)  # before loading, so the first visitor never sees a blank page
 try:
     rag = load()
-except Exception as e:
-    st.error(str(e)); st.stop()
+except Exception:
+    # Not str(e): the raw error can show file paths and confuses visitors. It goes to the
+    # server log instead, so the owner can still find out what happened.
+    log.exception('Could not start the pipeline')
+    notice('error', 'Ask ULIP could not start. Please try again in a minute.'); st.stop()
+
+
+# One limiter for the whole app, shared by every visitor.
+@st.cache_resource
+def shared_limiter():
+    return UsageLimiter(config.DEMO_DAILY_LIMIT, config.DEMO_MINUTE_LIMIT)
+
+
+def demo_refusal():
+    """In demo mode take one place before running, or return the 'limit reached' text.
+
+    The place is taken before the run starts because failed runs use Gemini quota too.
+    A refused question takes nothing. 'New chat' does not touch questions_used, so it
+    cannot be used to get around the per-visitor limit.
+    """
+    used = st.session_state.get('questions_used', 0)
+    if used >= config.DEMO_SESSION_LIMIT:
+        return limit_message('visitor', session_limit=config.DEMO_SESSION_LIMIT)
+    limiter = shared_limiter()
+    reason = limiter.try_take()
+    if reason == 'day':
+        return limit_message('day', hours=limiter.hours_until_reset())
+    if reason == 'minute':
+        return limit_message('minute', seconds=limiter.seconds_until_minute_free())
+    st.session_state.questions_used = used + 1
+    return ''
+
+
+def ask_example(question):
+    # Button callback: ask this example on the next run, as if it was typed.
+    st.session_state.to_ask = question
 
 # Streamlit reruns this whole script on every interaction. st.session_state survives
 # those reruns, so it holds this browser tab's thread_id and the chat shown on screen.
@@ -31,59 +96,102 @@ if 'thread_id' not in st.session_state:
     st.session_state.chat = []
 
 with st.sidebar:
-    st.header('Retrieval')
-    k = st.slider('Top-k chunks', 2, 8, TOP_K)
-    show_trace = st.toggle('Show graph trace', value=True)
+    st.header('Settings')
+    k = st.slider('Number of passages to read', 2, 8, TOP_K)
+    show_trace = st.toggle('Show how answers were found', value=False)
     if st.button('New chat'):
+        rag.forget(st.session_state.thread_id)  # free the old chat's memory
         st.session_state.thread_id = str(uuid.uuid4())
         st.session_state.chat = []
         st.rerun()
-    st.caption(f'Conversation id: `{st.session_state.thread_id[:8]}`')
+    if show_trace:
+        st.caption(f'Conversation id: `{st.session_state.thread_id[:8]}`')
 
 
-def render_sources(state):
-    with st.expander('Retrieved sources'):
+def render_sources(state, number):
+    with st.expander('Sources'):
         for i, d in enumerate(state['documents'], 1):
             c = d['chunk']
-            st.markdown(f'**{i}. {c["title"]}**')
-            st.caption(f'{c["source"]} · {c["date"]} · similarity {d["score"]:.3f} · rerank {d["rerank_score"]:.3f}')
-            if c['url']: st.markdown(f'[Open public source]({c["url"]})')
-            st.write(c['text'][:600] + ('...' if len(c['text']) > 600 else ''))
+            with st.container(key=f'source_{number}_{i}'):
+                st.markdown(f'**{i}. {c["title"]}**')
+                st.caption(f'{c["source"]}, {c["date"]}')
+                st.write(c['text'][:600] + ('...' if len(c['text']) > 600 else ''))
+                if c['url']: st.markdown(f'[Open the public source]({c["url"]})')
 
 
 def render_trace(state):
-    with st.expander('Graph trace'):
-        st.markdown(f'- Search queries tried: {" → ".join(f"`{q}`" for q in state["query_history"])}')
+    with st.expander('How this answer was found'):
+        st.markdown(f'- Searches tried: {" → ".join(f"`{q}`" for q in state["query_history"])}')
         st.markdown(f'- Rewrites used: {state["rewrite_count"]}')
         best = state['best_score']
-        st.markdown(f'- Best rerank score: {best:.2f} (gate is {MIN_RERANK_SCORE})' if best is not None else '- No documents')
-        st.markdown(f'- Outcome: {"refused" if state["refused"] else "answered"}')
+        st.markdown(f'- Best passage score: {best:.2f} (answers need at least {MIN_RERANK_SCORE})' if best is not None else '- No passages found')
+        st.markdown(f'- Outcome: {"declined" if state["refused"] else "answered"}')
+        for i, d in enumerate(state['documents'], 1):
+            st.caption(f'Passage {i}: similarity {d["score"]:.3f}, rerank score {d["rerank_score"]:.3f}')
 
 
-def render_turn(turn):
-    with st.chat_message('user'): st.write(turn['question'])
-    with st.chat_message('assistant'):
+def render_turn(turn, number):
+    with st.container(key=f'question_{number}'):
+        st.markdown(turn['question'])
+    with st.container(key=f'answer_{number}'):
         st.markdown(turn['state']['answer'])
         if not turn['state']['refused']:
-            render_sources(turn['state'])
+            render_sources(turn['state'], number)
         if show_trace:
             render_trace(turn['state'])
 
 
-for turn in st.session_state.chat:
-    render_turn(turn)
+with st.container(key='chat'):
+    for number, turn in enumerate(st.session_state.chat):
+        render_turn(turn, number)
 
-examples = ['What is ULIP?', 'How can a port automate vehicle entry using ULIP?',
-            'Explain the relationship between ULIP, the National Logistics Policy and PM Gati Shakti.',
+# Each of these is answered even when Gemini is down (scripts/check_app_starts.py checks it).
+examples = ['What is ULIP?', 'How does HPCL use ULIP?',
+            'How is ULIP linked to the National Logistics Policy?',
             'What are the roles of FASTag and Vahan in logistics?']
-q = st.chat_input('Ask a question about ULIP or Indian logistics policy')
-if not q and not st.session_state.chat:
-    st.markdown('### Try a question')
-    for e in examples: st.markdown(f'- {e}')
-    st.caption('Follow-up questions work too, for example "How many APIs does it have?" after "What is ULIP?"')
-elif q:
-    with st.spinner('Retrieving, reranking and generating...'):
-        state = rag.run(q, k, thread_id=st.session_state.thread_id)
-    turn = {'question': q, 'state': state}
-    st.session_state.chat.append(turn)
-    render_turn(turn)
+
+if chat_started:
+    q = st.chat_input('Ask about ULIP or logistics policy', max_chars=MAX_QUESTION_CHARS, key='question')
+else:
+    # Inside a container the box sits in the page, right under the masthead. Outside one,
+    # Streamlit pins it to the bottom and scrolls down to it, which would hide the masthead.
+    with st.container(key='first_box'):
+        q = st.chat_input('Ask about ULIP or logistics policy', max_chars=MAX_QUESTION_CHARS, key='first_question')
+    notes = st.empty()  # the demo notes go here, filled in after the question is handled
+q = (q or st.session_state.pop('to_ask', None) or '').strip()  # spaces alone are not a question
+if q:
+    refusal = ''
+    if len(q) > MAX_QUESTION_CHARS:
+        refusal = f'Please keep the question under {MAX_QUESTION_CHARS} characters.'
+    elif len(st.session_state.chat) >= config.MAX_CHAT_TURNS:
+        refusal = 'This chat has got long. Please click New chat in the sidebar to start a fresh one.'
+    elif config.DEMO_MODE:
+        refusal = demo_refusal()
+    if refusal:
+        notice('warning', refusal)  # the chat so far stays on screen
+    else:
+        try:
+            with st.spinner('Finding and reading the sources...'):
+                state = rag.run(q, k, thread_id=st.session_state.thread_id)
+        except Exception:
+            # No traceback on the page: it could confuse a visitor or reveal paths.
+            log.exception('Answering a question failed')
+            notice('error', 'Something went wrong while answering. Please try again.')
+        else:
+            turn = {'question': q, 'state': state}
+            st.session_state.chat.append(turn)
+            if not chat_started:
+                st.rerun()  # redraw as a chat: small masthead, question box at the bottom
+            with st.container(key='chat_new'):
+                render_turn(turn, len(st.session_state.chat) - 1)
+
+if not chat_started:
+    st.subheader('Try a question')
+    with st.container(key='starters'):
+        for i, e in enumerate(examples):
+            st.button(e, key=f'starter_{i}', on_click=ask_example, args=(e,), type='tertiary', width='stretch')
+    st.caption('Follow-up questions work too. For example, ask "How many APIs does it have?" after "What is ULIP?"')
+
+if config.DEMO_MODE:
+    left = max(0, config.DEMO_SESSION_LIMIT - st.session_state.get('questions_used', 0))
+    (st if chat_started else notes).caption(f'Questions left for you: {left}. {PRIVACY_NOTE}')

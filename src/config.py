@@ -47,3 +47,16 @@ MAX_REWRITES = int(os.getenv('MAX_REWRITES', '1'))
 # How many earlier messages (user + assistant) the graph reads back from memory when
 # resolving follow-up questions and prompting Gemini.
 MEMORY_MESSAGES = int(os.getenv('MEMORY_MESSAGES', '6'))
+# The checkpointer keeps every message of a chat in RAM, and the cost grows with each turn
+# (150 questions in one chat used about 30 MB). After this many questions the app asks the
+# visitor to start a new chat.
+MAX_CHAT_TURNS = int(os.getenv('MAX_CHAT_TURNS', '50'))
+# --- Public demo --------------------------------------------------------------
+# Off by default, so running the project on your own computer is never limited.
+DEMO_MODE = os.getenv('DEMO_MODE', '').strip().lower() in ('true', '1', 'yes')
+DEMO_SESSION_LIMIT = int(os.getenv('DEMO_SESSION_LIMIT', '10'))  # questions per visitor
+DEMO_DAILY_LIMIT = int(os.getenv('DEMO_DAILY_LIMIT', '60'))      # questions per day, all visitors
+DEMO_MINUTE_LIMIT = int(os.getenv('DEMO_MINUTE_LIMIT', '5'))     # questions per minute, all visitors
+# After every model has failed, the demo skips Gemini for this long and uses the offline rules.
+# 0 turns this off, so the evaluation scripts always try Gemini for every question.
+GEMINI_COOLDOWN_SECONDS = float(os.getenv('GEMINI_COOLDOWN_SECONDS', '30' if DEMO_MODE else '0'))

@@ -59,6 +59,11 @@ class RAGPipeline:
         config = {'configurable': {'thread_id': thread_id or str(uuid.uuid4())}}
         return self.graph.invoke(turn_input, config)
 
+    def forget(self, thread_id):
+        """Delete one chat's saved memory. Without this, abandoned chats stay in RAM until restart."""
+        if self.memory:
+            self.graph.checkpointer.delete_thread(thread_id)
+
     def ask(self, question, top_k=TOP_K, thread_id=None):
         """Same contract as the original pipeline: (answer, results)."""
         state = self.run(question, top_k, thread_id)
