@@ -17,6 +17,35 @@ addresses that.
 
 ## Architecture
 
+The pipeline runs as a [LangGraph](https://langchain-ai.github.io/langgraph/) state
+graph with conversation memory. New to LangGraph? Read [LEARNING.md](LEARNING.md) for a
+walkthrough of every node and edge.
+
+```mermaid
+graph TD;
+    START([start]) -. follow-up with history .-> contextualize
+    START -. new question .-> retrieve
+    contextualize --> retrieve
+    retrieve --> rerank
+    rerank --> grade
+    grade -. relevant .-> generate
+    grade -. weak, retries left .-> rewrite
+    grade -. weak, no retries left .-> refuse
+    rewrite --> retrieve
+    generate --> END([end])
+    refuse --> END
+```
+
+- **contextualize** resolves follow-ups ("how many APIs does *it* have?") using the chat
+  history that an `InMemorySaver` checkpointer keeps per conversation `thread_id`.
+- **retrieve → rerank → grade** is the two-stage retrieval and refusal gate described below.
+- **rewrite** retries a weak search with a new query, at most `MAX_REWRITES` times
+  (default 1). The reranker always scores against the user's question, not the rewrite,
+  so a retry cannot talk an out-of-corpus question past the gate.
+- **generate** answers with citations; **refuse** declines.
+
+The retrieval stages inside the graph:
+
 ![Ask ULIP architecture](architecture_diagram.svg)
 
 Two-stage retrieval with a grounding gate:
@@ -67,6 +96,31 @@ trading off.
 
 Hit@1 regressed slightly (0.719 to 0.688) while Hit@5 reached 1.000. The pipeline passes
 five chunks into the generation context, so Hit@5 governs answer quality here.
+
+### LangGraph rebuild
+
+Re-measured on the same 42 cases after moving to the graph (offline, no Gemini key):
+
+| Configuration | Hit@1 | Hit@5 | Out-of-corpus refusal | Answerable refused |
+|---|---|---|---|---|
+| Linear pipeline (baseline, `evaluation/metrics_baseline.json`) | 0.688 | 1.000 | 0.900 | 0 |
+| **LangGraph, `MAX_REWRITES=1`** (`evaluation/metrics.json`) | **0.688** | **1.000** | **0.900** | **0** |
+| LangGraph, reranking the rewritten query (rejected design) | 0.688 | 1.000 | 0.800 | 0 |
+
+The graph reproduces the baseline exactly. Reranking against the rewritten query let
+"Can I access a live ULIP API with this application?" through the gate after its rewrite
+scored 3.25, so the reranker scores against the user's question instead.
+
+Memory is measured separately on 10 two-turn chats whose second question depends on the
+first (`evaluation/conversation_set.json`):
+
+| Follow-up question asked | Hit@1 | Hit@5 | Wrongly refused |
+|---|---|---|---|
+| Without memory | 0.9 | 1.0 | 6 / 10 |
+| **With memory** | **1.0** | **1.0** | **0 / 10** |
+
+The follow-up set is small and project-written, and these runs use the offline
+rule-based rewriter rather than Gemini.
 
 ## Threshold tuning
 
@@ -122,7 +176,9 @@ cp .env.example .env
 streamlit run app.py
 ```
 
-Add a Gemini key to `.env` for generated answers. Without a key the app still demonstrates
+Add a Gemini key to `.env` for generated answers. The app uses `GEMINI_MODEL`
+(default `gemini-4-hydrogen`) and, when that model is busy (503) or out of quota (429),
+tries `GEMINI_FALLBACK_MODELS` in order (default `gemini-3.8-flash,gemini-3.6-flash`). Without a key the app still demonstrates
 retrieval, re-ranking and source grounding using a local evidence extract.
 
 ## Rebuild the index
@@ -134,14 +190,21 @@ python scripts/build_index.py
 ## Evaluate
 
 ```bash
-python scripts/evaluate_retrieval.py
+python scripts/evaluate_retrieval.py                    # 42 single questions through the graph
+python scripts/evaluate_retrieval.py --max-rewrites 0   # same, retry loop off
+python scripts/evaluate_conversation.py                 # follow-ups, with vs without memory
+pytest                                                  # graph logic tests use fakes, no models
+python scripts/show_graph.py                            # print the graph as Mermaid
 ```
 
-Writes `evaluation/retrieval_results.csv` with per-question cosine and rerank scores, and
-`evaluation/metrics.json` with aggregate metrics.
+`evaluate_retrieval.py` writes `evaluation/retrieval_results.csv` with per-question
+cosine and rerank scores, rewrites and queries tried, and `evaluation/metrics.json`
+with aggregate metrics. `evaluate_conversation.py` writes
+`evaluation/conversation_metrics.json`.
 
 ## Stack
 
-`sentence-transformers` (all-MiniLM-L6-v2 bi-encoder, ms-marco-MiniLM-L-6-v2
+LangGraph (`StateGraph`, conditional edges, `InMemorySaver` checkpointer) for
+orchestration and memory, `sentence-transformers` (all-MiniLM-L6-v2 bi-encoder, ms-marco-MiniLM-L-6-v2
 cross-encoder), `faiss-cpu` (IndexFlatIP over L2-normalised vectors, so inner product
 equals cosine similarity), Google Gemini for generation, Streamlit for the demo interface.

@@ -11,8 +11,17 @@ INDEX_FILE = INDEX_DIR / 'faiss.index'
 METADATA_FILE = INDEX_DIR / 'metadata.json'
 EMBEDDING_MODEL = os.getenv('EMBEDDING_MODEL', 'sentence-transformers/all-MiniLM-L6-v2')
 RERANK_MODEL = os.getenv('RERANK_MODEL', 'cross-encoder/ms-marco-MiniLM-L-6-v2')
-GEMINI_MODEL = os.getenv('GEMINI_MODEL', 'gemini-3.6-flash')
+GEMINI_MODEL = os.getenv('GEMINI_MODEL', 'gemini-4-hydrogen')
+# Tried in order when the main model is busy (503) or out of quota (429). Gemini models
+# get overloaded at peak times; falling back keeps answers coming instead of dropping
+# straight to the offline extract. Comma-separated; set it empty to disable.
+GEMINI_FALLBACK_MODELS = [m.strip() for m in os.getenv(
+    'GEMINI_FALLBACK_MODELS', 'gemini-3.8-flash,gemini-3.6-flash').split(',') if m.strip()]
+GEMINI_MODELS = list(dict.fromkeys([GEMINI_MODEL, *GEMINI_FALLBACK_MODELS]))
 GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '')
+# Give up on a Gemini call after this many seconds and move to the next fallback model.
+# Without a limit, a call to an overloaded model can hang for minutes and freeze the app.
+GEMINI_TIMEOUT_SECONDS = float(os.getenv('GEMINI_TIMEOUT_SECONDS', '15'))
 TOP_K = int(os.getenv('TOP_K', '5'))
 # How many chunks the vector search hands to the reranker. Wider than TOP_K so the
 # reranker can promote a chunk the bi-encoder ranked low.
@@ -31,3 +40,10 @@ MIN_RERANK_SCORE = float(os.getenv('MIN_RERANK_SCORE', '2.0'))
 CHUNK_SIZE = int(os.getenv('CHUNK_SIZE', '500'))
 CHUNK_OVERLAP = int(os.getenv('CHUNK_OVERLAP', '80'))
 HASH_DIM = int(os.getenv('HASH_DIM', '4096'))
+# --- LangGraph pipeline -------------------------------------------------------
+# How many times the graph may rewrite the search query and retry after the grade
+# node finds the evidence too weak. 0 turns the retry loop off.
+MAX_REWRITES = int(os.getenv('MAX_REWRITES', '1'))
+# How many earlier messages (user + assistant) the graph reads back from memory when
+# resolving follow-up questions and prompting Gemini.
+MEMORY_MESSAGES = int(os.getenv('MEMORY_MESSAGES', '6'))

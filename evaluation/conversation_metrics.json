@@ -1,0 +1,175 @@
+{
+  "cases": 10,
+  "with_memory": {
+    "hit_rate_at_1": 1.0,
+    "hit_rate_at_5": 1.0,
+    "wrongly_refused": 0
+  },
+  "without_memory": {
+    "hit_rate_at_1": 0.9,
+    "hit_rate_at_5": 1.0,
+    "wrongly_refused": 6
+  },
+  "per_case": [
+    {
+      "id": "c1",
+      "follow_up": "What information does its API provide?",
+      "with_memory": {
+        "hit_at_1": true,
+        "hit_at_5": true,
+        "refused": false,
+        "query": "What did the HPCL agreement involve? What information does its API provide?"
+      },
+      "without_memory": {
+        "hit_at_1": true,
+        "hit_at_5": true,
+        "refused": true,
+        "query": "What information does its API provide?"
+      }
+    },
+    {
+      "id": "c2",
+      "follow_up": "How can users track shipments with it?",
+      "with_memory": {
+        "hit_at_1": true,
+        "hit_at_5": true,
+        "refused": false,
+        "query": "What is Logistics Data Bank 2.0? How can users track shipments with it?"
+      },
+      "without_memory": {
+        "hit_at_1": true,
+        "hit_at_5": true,
+        "refused": false,
+        "query": "How can users track shipments with it?"
+      }
+    },
+    {
+      "id": "c3",
+      "follow_up": "When was it launched?",
+      "with_memory": {
+        "hit_at_1": true,
+        "hit_at_5": true,
+        "refused": false,
+        "query": "What is the National Logistics Policy? When was it launched?"
+      },
+      "without_memory": {
+        "hit_at_1": true,
+        "hit_at_5": true,
+        "refused": true,
+        "query": "When was it launched?"
+      }
+    },
+    {
+      "id": "c4",
+      "follow_up": "Which rail system are its messages integrated with?",
+      "with_memory": {
+        "hit_at_1": true,
+        "hit_at_5": true,
+        "refused": false,
+        "query": "What is Sagar Setu? Which rail system are its messages integrated with?"
+      },
+      "without_memory": {
+        "hit_at_1": true,
+        "hit_at_5": true,
+        "refused": false,
+        "query": "Which rail system are its messages integrated with?"
+      }
+    },
+    {
+      "id": "c5",
+      "follow_up": "What services does the latter cover?",
+      "with_memory": {
+        "hit_at_1": true,
+        "hit_at_5": true,
+        "refused": false,
+        "query": "What are Vahan and Sarathi? What services does the latter cover?"
+      },
+      "without_memory": {
+        "hit_at_1": true,
+        "hit_at_5": true,
+        "refused": true,
+        "query": "What services does the latter cover?"
+      }
+    },
+    {
+      "id": "c6",
+      "follow_up": "How many applications were live according to it?",
+      "with_memory": {
+        "hit_at_1": true,
+        "hit_at_5": true,
+        "refused": false,
+        "query": "What did the 2023 DPIIT year-end review say about ULIP? How many applications were live according to it?"
+      },
+      "without_memory": {
+        "hit_at_1": true,
+        "hit_at_5": true,
+        "refused": false,
+        "query": "How many applications were live according to it?"
+      }
+    },
+    {
+      "id": "c7",
+      "follow_up": "What does it compare?",
+      "with_memory": {
+        "hit_at_1": true,
+        "hit_at_5": true,
+        "refused": false,
+        "query": "What is the Freight Greenhouse Gas Calculator? What does it compare?"
+      },
+      "without_memory": {
+        "hit_at_1": true,
+        "hit_at_5": true,
+        "refused": true,
+        "query": "What does it compare?"
+      }
+    },
+    {
+      "id": "c8",
+      "follow_up": "Under whose guidance was that done?",
+      "with_memory": {
+        "hit_at_1": true,
+        "hit_at_5": true,
+        "refused": false,
+        "query": "Which organisation designed ULIP? Under whose guidance was that done?"
+      },
+      "without_memory": {
+        "hit_at_1": true,
+        "hit_at_5": true,
+        "refused": true,
+        "query": "Under whose guidance was that done?"
+      }
+    },
+    {
+      "id": "c9",
+      "follow_up": "How can it help with gate automation?",
+      "with_memory": {
+        "hit_at_1": true,
+        "hit_at_5": true,
+        "refused": false,
+        "query": "What is FASTag? How can it help with gate automation?"
+      },
+      "without_memory": {
+        "hit_at_1": true,
+        "hit_at_5": true,
+        "refused": true,
+        "query": "How can it help with gate automation?"
+      }
+    },
+    {
+      "id": "c10",
+      "follow_up": "How many APIs does it have?",
+      "with_memory": {
+        "hit_at_1": true,
+        "hit_at_5": true,
+        "refused": false,
+        "query": "What is ULIP? How many APIs does it have?"
+      },
+      "without_memory": {
+        "hit_at_1": false,
+        "hit_at_5": true,
+        "refused": false,
+        "query": "How many APIs does it have?"
+      }
+    }
+  ]
+}
